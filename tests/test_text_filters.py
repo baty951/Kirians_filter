@@ -1,3 +1,5 @@
+from unittest import TestCase
+
 from aiogram.types import MessageEntity
 from sqlalchemy import select
 
@@ -18,7 +20,7 @@ def hit(text, *patterns, regex=False):
     return find_banned_word(text, [(p, regex) for p in patterns])
 
 
-class WordTests(DatabaseCase):
+class WordTests(TestCase):
     def test_homoglyphs_and_invisible_chars(self):
         for text, pattern in (
             ("пpивет", "привет"),  # Latin p
@@ -28,6 +30,9 @@ class WordTests(DatabaseCase):
             ("fuсk", "fuck"),  # Cyrillic с
             ("cockа", "cock"),  # Cyrillic а
             ("Ёбаный", "ёб"),
+            ("cyка", "сука"),
+            ("fuck", "fuck"),
+            ("хуйnя", "хуй"),
         ):
             with self.subTest(text=text):
                 self.assertEqual(hit(text, pattern), pattern)
@@ -49,11 +54,6 @@ class WordTests(DatabaseCase):
     def test_regex_patterns(self):
         self.assertEqual(hit("хуй", "х[уy]й", regex=True), "х[уy]й")
         self.assertEqual(hit("xyй", "хуй", regex=True), "хуй")
-
-    def test_mixed_tokens_are_converted_in_both_directions(self):
-        for text, pattern in (("cyка", "сука"), ("cockа", "cock"), ("fuck", "fuck"), ("хуйnя", "хуй")):
-            with self.subTest(text=text):
-                self.assertEqual(hit(text, pattern), pattern)
 
     def test_single_script_tokens_are_untouched(self):
         self.assertEqual(homoglyph_variants("copy"), ("copy", "copy"))
@@ -89,7 +89,7 @@ class WordTests(DatabaseCase):
         self.assertIn("й", fold("и​̆"))  # invisible char between base and breve
 
 
-class LinkTests(DatabaseCase):
+class LinkTests(TestCase):
     def test_basic(self):
         self.assertFalse(contains_link("@username"))
         self.assertTrue(contains_link("t.me/x"))
